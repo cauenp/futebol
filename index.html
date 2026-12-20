@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Futebol da galera</title>
+<meta name="claude:search" content="App simples, passo a passo, para organizar um futebol entre amigos: escolher o dia e o campo de society entre opções com endereço, telefone e mapa, listar quem vai, dividir o preço da quadra por pessoa com uma calculadora, sortear times equilibrados marcando opcionalmente quem joga bem ou mal, e marcar quem já pagou. Guarda um histórico com quantos futes foram organizados e quem mais jogou, com contador de vitórias por time, tela para marcar gols na hora do jogo e artilharia. Visual de campo verde com detalhes amarelos, funciona no celular e no computador.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<meta name="theme-color" content="#1f7a3f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Futebol">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f2,#0c1a12);--card:light-dark(#fff,#13261a);--ink:light-dark(#10221a,#eef5ef);--sub:light-dark(#5b6d62,#9fb5a6);--linha:light-dark(#dfe7e0,#22382a);--campo:#1f7a3f;--campo2:#16612f;--acento:#ffd23f;--alerta:#e5484d;--ok:#2fa45a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.1;margin:0}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:12px;min-height:48px;padding:0 18px;font-weight:600;background:var(--campo);color:#fff}
+button.sec{background:transparent;color:var(--ink);border:1.5px solid var(--linha)}
+button.ama{background:var(--acento);color:#10221a}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
+input{min-height:48px;border:1.5px solid var(--linha);border-radius:12px;padding:0 14px;background:var(--card);color:var(--ink);width:100%}
+label{display:grid;gap:6px;font-size:14px;color:var(--sub);font-weight:500}
+.muted{color:var(--sub);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--campo);color:#fff;background-image:repeating-linear-gradient(90deg,transparent 0 60px,rgba(255,255,255,.05) 60px 120px)}
+header .in{max-width:640px;margin:0 auto;padding:18px 16px 14px}
+header h1{font-size:clamp(26px,6vw,34px);font-weight:800}
+header h1 span{color:var(--acento)}
+.passos{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:14px}
+.passos button{min-height:44px;padding:0 4px;border-radius:10px;background:rgba(0,0,0,.18);color:#cfe6d4;font-size:12px;font-weight:600;line-height:1.1}
+.passos button[aria-current=step]{background:var(--acento);color:#10221a}
+.passos button.feito{background:rgba(255,255,255,.18);color:#fff}
+</style>
+<header><div class="in">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h1>Futebol <span>da galera</span></h1><button id="btnHist" class="ama" style="min-height:44px">Histórico</button></div>
+  <div class="passos" id="passos">
+    <button data-ir="0">1 · Dia</button><button data-ir="1">2 · Quem</button><button data-ir="2">3 · Quadra</button><button data-ir="3">4 · Times</button><button data-ir="4">5 · Jogo</button><button data-ir="5">6 · Resumo</button>
+  </div>
+</div></header>
+
+<style>
+main{max-width:640px;margin:0 auto;padding:22px 16px 110px}
+.tela h2{font-size:clamp(26px,6vw,34px);margin-bottom:6px}
+.tela>p.muted{margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--linha);border-radius:16px;padding:16px;margin-bottom:14px}
+.duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.add{display:flex;gap:8px}
+.add button{flex:none}
+.lista{display:grid;gap:0}
+.item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--linha);flex-wrap:wrap}
+.item:last-child{border:0}
+.nome{font-weight:600}
+.x{min-height:40px;padding:0 12px;background:transparent;color:var(--sub);border:1.5px solid var(--linha);font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:40px;padding:0 14px;border-radius:99px;background:transparent;color:var(--ink);border:1.5px solid var(--linha);font-size:14px}
+.chip[aria-pressed=true]{background:var(--campo);border-color:var(--campo);color:#fff}
+.chip.bom[aria-pressed=true]{background:var(--ok);border-color:var(--ok)}
+.chip.ruim[aria-pressed=true]{background:var(--alerta);border-color:var(--alerta)}
+.contador{font-family:Outfit;font-size:20px;font-weight:700;margin:14px 0 6px}
+.resultado{background:var(--campo);color:#fff;border-radius:18px;padding:20px;text-align:center}
+.resultado b{display:block;font-family:Outfit;font-size:clamp(44px,12vw,60px);font-weight:800;line-height:1;color:var(--acento);margin:6px 0}
+.times{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));margin-top:14px}
+.time{border-radius:14px;padding:14px;color:#fff}
+.time h3{font-size:19px;margin-bottom:6px}
+.time ul{margin:0;padding-left:18px}
+.time li small{opacity:.8}
+.rodape{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--linha);padding:12px 16px}
+.rodape .in{max-width:640px;margin:0 auto;display:flex;gap:10px}
+.rodape button{flex:1}
+.resumo-linha{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--linha)}
+.resumo-linha:last-child{border:0}
+.pago{min-height:40px;padding:0 14px;border-radius:99px;font-size:14px}
+.pago.nao{background:transparent;color:var(--alerta);border:1.5px solid var(--alerta)}
+.pago.sim{background:var(--ok)}
+.lugares{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.lugar{background:var(--card);border:1.5px solid var(--linha);border-radius:14px;overflow:hidden}
+.lugar.escolhido{border-color:var(--campo);box-shadow:0 0 0 2px var(--campo)}
+.lugar-btn{display:grid;gap:2px;width:100%;text-align:left;background:transparent;color:var(--ink);border-radius:0;padding:12px 14px;font-weight:400}
+.lugar.escolhido .lugar-btn{background:light-dark(#e6f3ea,#183824)}
+.lugar-acoes{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 14px 12px;font-size:14px}
+.lugar-acoes a{color:var(--campo);font-weight:600;text-decoration:none;min-height:28px;display:inline-flex;align-items:center}
+.amostra{font-size:12px;color:var(--sub);margin-top:8px}
+</style>
+<main id="tela"></main>
+<div class="rodape"><div class="in">
+  <button class="sec" id="voltar">Voltar</button>
+  <button id="proximo">Próximo</button>
+</div></div>
+
+<script>
+{
+// ---------- estado ----------
+const CHAVE = "pelada_simples_v1";
+const VAZIO = () => ({ data: "", hora: "20:00", local: "", endereco: "", telefone: "", jogadores: [], valor: 250, duracao: 1.5, arredondar: true, qtdTimes: 2, porTime: 6, times: [], vitorias: [], passo: 0 });
+let fute = VAZIO();
+let banco = null;
+const CHAVE_HIST = "pelada_historico_v1";
+let historico = [];
+let verHistorico = false;
+try { historico = JSON.parse(localStorage.getItem(CHAVE_HIST)) || []; } catch (e) {}
+function salvarHistorico() {
+  try { localStorage.setItem(CHAVE_HIST, JSON.stringify(historico)); } catch (e) {}
+  if (banco) banco.doc("futes/historico").set({ itens: historico }).catch(() => {});
+}
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const reais = v => "R$ " + Number(v || 0).toFixed(2).replace(".", ",");
+const CORES = ["#1f7a3f", "#c2410c", "#1d4ed8", "#7c3aed"];
+const NOMES_TIME = ["Time Verde", "Time Laranja", "Time Azul", "Time Roxo"];
+// lugares da galera (endereços e telefones do Google Maps, dez/2026 — os marcados "confirmar" precisam ser checados)
+const LUGARES_PADRAO = [
+  { id: "fc", nome: "Clube AFC", endereco: "R. Dr. Olyntho Rodrigues Dantas, 80 - Encruzilhada, Santos", telefone: "(13) 3877-6900" },
+  { id: "flamenguinho", nome: "Flamenguinho", endereco: "R. Braz Cubas, 409 - Vila Mathias, Santos", telefone: "(13) 99608-0304" },
+  { id: "arena15", nome: "Arena 15", endereco: "R. Júlio Conceição, 388 - Encruzilhada, Santos", telefone: "(13) 99131-5115" },
+  { id: "arenax1", nome: "Arena X1", endereco: "R. Silva Jardim, 198 - Vila Mathias, Santos", telefone: "(13) 99730-3460" },
+  { id: "portuarios", nome: "Arena Portuários", endereco: "Av. Francisco Manoel, 401 - Jabaquara, Santos", telefone: "(13) 97421-0037", confirmar: true },
+  { id: "ingleses", nome: "Clube dos Ingleses", endereco: "R. Santa Catarina, 127 - José Menino, Santos", telefone: "(13) 3251-8158" },
+  { id: "footon", nome: "Pé na Bola Society", endereco: "R. Prof. Carlos Escobar, 118 - Ponta da Praia, Santos", telefone: "(13) 3261-1810" },
+  { id: "10shirt", nome: "Camisa 10 Futebol Society", endereco: "Av. Sen. Dantas, 123 - Estuário, Santos", telefone: "(13) 97421-0037" },
+  { id: "bolanarede", nome: "Bola na Rede Society", endereco: "Av. Rangel Pestana, 232 - Vila Mathias, Santos", telefone: "(13) 98115-5226" },
+  { id: "templo", nome: "Templo do Futebol", endereco: "Pça. Cel. Fernando Prestes - Embaré, Santos", telefone: "(13) 97415-2195", confirmar: true }
+];
+const PRINCIPAIS = 4; // os primeiros aparecem em destaque
+const CHAVE_LUG = "pelada_lugares_v1";
+let lugares = LUGARES_PADRAO;
+try { const l = JSON.parse(localStorage.getItem(CHAVE_LUG)); if (Array.isArray(l) && l.length) lugares = l; } catch (e) {}
+// corrige o "FC" antigo para "Clube AFC" em listas já salvas
+const NOMES_EN = { "Arena 15 (A15 Soccer)": "Arena 15", "Foot on Soccer Ball Society": "Pé na Bola Society", "10 Shirt Football Society": "Camisa 10 Futebol Society", "Society Arena X1": "Arena X1" };
+const corrigirAFC = lista => lista.map(l => NOMES_EN[l.nome] ? { ...l, nome: NOMES_EN[l.nome] } : l)
+  .filter(l => l.id !== "reisociety")
+  .map(l => l.id === "fc" && l.nome === "FC" ? LUGARES_PADRAO[0] : l.id === "flamenguinho" && !l.endereco.includes("Braz Cubas") ? LUGARES_PADRAO[1] : l.id === "arena15" && l.confirmar ? LUGARES_PADRAO[2] : l);
+lugares = corrigirAFC(lugares);
+let editandoLugar = null;
+function salvarLugares() {
+  try { localStorage.setItem(CHAVE_LUG, JSON.stringify(lugares)); } catch (e) {}
+  if (banco) banco.doc("futes/lugares").set({ itens: lugares }).catch(() => {});
+}
+const linkMapa = l => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(l.nome + (l.endereco ? ", " + l.endereco : ", Santos SP"));
+const soNumeros = t => String(t || "").replace(/\D/g, "");
+const DURACOES = [[1, "1 hora"], [1.5, "1h30"], [2, "2 horas"]];
+
+try { const d = JSON.parse(localStorage.getItem(CHAVE)); if (d) fute = { ...VAZIO(), ...d }; } catch (e) {}
+
+let temporizador = null;
+function salvar() {
+  try { localStorage.setItem(CHAVE, JSON.stringify(fute)); } catch (e) {}
+  if (!banco) return;
+  clearTimeout(temporizador);
+  temporizador = setTimeout(() => banco.doc("futes/atual").set(fute).catch(() => {}), 400);
+}
+
+// ---------- cálculos ----------
+const vagas = () => fute.qtdTimes * fute.porTime;
+function porPessoa() {
+  const n = fute.jogadores.length;
+  if (!n) return 0;
+  const v = Number(fute.valor || 0) / n;
+  return fute.arredondar ? Math.ceil(v) : v;
+}
+
+// sorteio justo: bons e ruins são espalhados primeiro, depois o resto completa
+function sortear() {
+  const embaralhar = a => { for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
+  const n = fute.qtdTimes;
+  const times = Array.from({ length: n }, () => []);
+  const peso = { bom: 3, ruim: 1 };
+  const forca = t => times[t].reduce((s, id) => s + (peso[nivelDe(id)] || 2), 0);
+  const grupos = [
+    embaralhar(fute.jogadores.filter(j => j.nivel === "bom")),
+    embaralhar(fute.jogadores.filter(j => j.nivel === "ruim")),
+    embaralhar(fute.jogadores.filter(j => !j.nivel))
+  ];
+  for (const grupo of grupos) for (const j of grupo) {
+    // vai pro time com menos gente; empatou, pro time mais fraco
+    const alvo = [...times.keys()].sort((a, b) => times[a].length - times[b].length || forca(a) - forca(b) || Math.random() - .5)[0];
+    times[alvo].push(j.id);
+  }
+  fute.times = times;
+  fute.vitorias = times.map(() => 0);
+}
+const nivelDe = id => fute.jogadores.find(j => j.id === id)?.nivel || "";
+const nomeDe = id => fute.jogadores.find(j => j.id === id)?.nome || "—";
+
+// ---------- telas ----------
+const telas = [
+  // 1 · dia
+  () => `<div class="tela"><h2>Quando vai ser o fute?</h2><p class="muted">Escolha o dia e o horário.</p>
+    <div class="card"><div class="duas"><label>Dia<input type="date" id="data" value="${esc(fute.data)}"></label><label>Horário<input type="time" id="hora" value="${esc(fute.hora)}"></label></div>
+    </div>
+    <h3 style="font-size:22px;margin:22px 0 4px">Onde vai ser?</h3><p class="muted" style="margin:0 0 12px">Toque num campo para escolher. O endereço e o telefone já vêm preenchidos.</p>
+    <div class="lugares">${lugares.slice(0, PRINCIPAIS).map(cartaoLugar).join("")}</div>
+    ${lugares.length > PRINCIPAIS ? `<details style="margin-top:12px"${lugares.slice(PRINCIPAIS).some(l => l.nome === fute.local) ? " open" : ""}><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Outras opções em Santos (${lugares.length - PRINCIPAIS})</summary>
+      <div class="lugares">${lugares.slice(PRINCIPAIS).map(cartaoLugar).join("")}</div></details>` : ""}
+    <p class="amostra">Endereços e telefones do Google Maps. Os marcados "confirmar" eu não achei com certeza: toque em Editar para corrigir.</p>
+    <details class="card" id="formLugar" style="margin-top:12px"${editandoLugar ? " open" : ""}><summary style="cursor:pointer;font-weight:600;min-height:28px">${editandoLugar ? "Editar lugar" : "Adicionar outro lugar"}</summary>
+      <div style="display:grid;gap:10px;margin-top:10px"><label>Nome<input id="lNome" value="${esc(lugarEditado().nome)}" placeholder="Nome da quadra"></label>
+      <label>Endereço<input id="lEnd" value="${esc(lugarEditado().endereco)}"></label><label>Telefone<input id="lTel" inputmode="tel" value="${esc(lugarEditado().telefone)}"></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="salvarLugar">Salvar e escolher</button>${editandoLugar ? `<button class="sec" id="cancelarLugar">Cancelar</button><button class="sec" id="apagarLugar">Apagar</button>` : ""}</div></div></details></div>`,
+
+  // 2 · quem vai
+  () => `<div class="tela"><h2>Quem vai jogar?</h2><p class="muted">Primeiro diga o formato do jogo, depois adicione os nomes.</p>
+    <div class="card"><div class="muted" style="margin-bottom:6px">Quantos times?</div>
+      <div class="chips">${[2, 3, 4].map(n => `<button class="chip" data-qtd="${n}" aria-pressed="${fute.qtdTimes === n}">${n} times</button>`).join("")}</div>
+      <div class="muted" style="margin:12px 0 6px">Jogadores por time</div>
+      <div class="chips">${[5, 6, 7, 8].map(n => `<button class="chip" data-portime="${n}" aria-pressed="${fute.porTime === n}">${n}</button>`).join("")}</div>
+      <div class="contador">${fute.qtdTimes} times de ${fute.porTime} = ${vagas()} pessoas</div></div>
+    <div class="card"><form class="add" id="fAdd"><input id="novoNome" placeholder="Nome do jogador" autocomplete="off"><button>Adicionar</button></form>
+    <div class="contador">${fute.jogadores.length} de ${vagas()} confirmados${fute.jogadores.length >= vagas() ? " ✓" : ` · faltam ${vagas() - fute.jogadores.length}`}</div>
+    <div class="lista">${fute.jogadores.map(j => `<div class="item"><span class="nome">${esc(j.nome)}</span><button class="x" data-tirar="${esc(j.id)}">Remover</button></div>`).join("")}</div></div></div>`,
+
+  // 3 · quadra
+  () => `<div class="tela"><h2>Quanto custa a quadra?</h2><p class="muted">O valor é dividido entre quem vai jogar.</p>
+    <div class="card"><label>Preço total da quadra (R$)<input type="number" id="valor" min="0" step="1" inputmode="decimal" value="${esc(fute.valor)}"></label>
+      <div class="muted" style="margin:14px 0 6px">Tempo de jogo</div>
+      <div class="chips">${DURACOES.map(([h, r]) => `<button class="chip" data-duracao="${h}" aria-pressed="${fute.duracao === h}">${r}</button>`).join("")}</div>
+      <label style="display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--ink)"><input type="checkbox" id="arredondar" style="width:22px;min-height:22px" ${fute.arredondar ? "checked" : ""}> Arredondar para cima (facilita o Pix)</label></div>
+    <div class="resultado"><div>Cada um paga</div><b id="porPessoa">${reais(porPessoa())}</b>
+      <div id="contaTexto" style="opacity:.9">${contaTexto()}</div></div></div>`,
+
+  // 4 · times
+  () => `<div class="tela"><h2>Montar os times</h2><p class="muted">Se quiser deixar mais justo, marque quem joga bem ou mal. Não precisa marcar todo mundo, só se necessário.</p>
+    <div class="card"><div class="muted" style="margin-bottom:6px">Quantos times?</div>
+      <div class="chips">${[2, 3, 4].map(n => `<button class="chip" data-qtd="${n}" aria-pressed="${fute.qtdTimes === n}">${n} times</button>`).join("")}</div>
+      <div class="muted" style="margin-top:6px">Formato combinado: ${fute.qtdTimes} times de ${fute.porTime}. ${fute.jogadores.length ? "Com " + fute.jogadores.length + " jogadores, fica " + Math.floor(fute.jogadores.length / fute.qtdTimes) + (fute.jogadores.length % fute.qtdTimes ? " ou " + Math.ceil(fute.jogadores.length / fute.qtdTimes) : "") + " por time." : ""}</div></div>
+    <details class="card"${fute.jogadores.some(j => j.nivel) ? " open" : ""}><summary style="cursor:pointer;font-weight:600;min-height:28px">Marcar quem joga bem ou mal (opcional)</summary>
+      <div class="lista" style="margin-top:8px">${fute.jogadores.map(j => `<div class="item"><span class="nome">${esc(j.nome)}</span><span class="chips">
+        <button class="chip bom" data-nivel="bom" data-id="${esc(j.id)}" aria-pressed="${j.nivel === "bom"}">Bom</button>
+        <button class="chip ruim" data-nivel="ruim" data-id="${esc(j.id)}" aria-pressed="${j.nivel === "ruim"}">Ruim</button></span></div>`).join("")}</div></details>
+    <button class="ama" id="sortear" style="width:100%" ${fute.jogadores.length < 2 ? "disabled" : ""}>${fute.times.length ? "Sortear de novo" : "Sortear times"}</button>
+    ${blocoTimes()}</div>`,
+
+  // 5 · na hora do jogo
+  () => {
+    const d = fute.data ? new Date(fute.data + "T12:00") : null;
+    if (!fute.times.length) return `<div class="tela"><h2>Hora do jogo</h2><p class="muted">Sorteie os times no passo 4 para marcar os gols aqui.</p><button class="ama" data-irpara="3" style="width:100%">Ir para os times</button></div>`;
+    const totalGols = fute.jogadores.reduce((s, j) => s + (j.gols || 0), 0);
+    return `<div class="tela"><h2>Hora do jogo</h2>
+    <p class="muted">${d ? esc(d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" })) + " às " + esc(fute.hora) : ""}${fute.local ? " · " + esc(fute.local) : ""} · ${fute.jogadores.length} jogadores · ${totalGols} ${totalGols === 1 ? "gol" : "gols"} até agora</p>
+    ${fute.times.map((t, i) => `<div class="card" style="border-top:6px solid ${CORES[i]}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px"><h3 style="font-size:20px;color:${CORES[i]}">${NOMES_TIME[i]}</h3>
+        <span class="row" style="display:flex;align-items:center;gap:8px"><span class="muted">${fute.vitorias?.[i] || 0} vitórias</span><button class="ama" style="min-height:40px;padding:0 12px" data-ganhou="${i}">Ganhou</button></span></div>
+      <div class="lista">${t.map(id => { const j = fute.jogadores.find(x => x.id === id); if (!j) return ""; const g = j.gols || 0;
+        return `<div class="item"><span class="nome">${esc(j.nome)}</span><span style="display:flex;align-items:center;gap:8px">
+          <button class="x" data-tirargol="${esc(id)}" aria-label="Tirar um gol de ${esc(j.nome)}" ${g ? "" : "disabled"}>−</button>
+          <b style="font-family:Outfit;font-size:22px;min-width:28px;text-align:center">${g}</b>
+          <button data-gol="${esc(id)}" style="min-height:40px;padding:0 14px">⚽ Gol</button></span></div>`; }).join("")}</div></div>`).join("")}
+    </div>`;
+  },
+
+  // 6 · resumo
+  () => {
+    const d = fute.data ? new Date(fute.data + "T12:00") : null;
+    const pagos = fute.jogadores.filter(j => j.pagou).length;
+    const falta = (fute.jogadores.length - pagos) * porPessoa();
+    return `<div class="tela"><h2>Tudo certo!</h2><p class="muted">Confira e marque quem já pagou.</p>
+    <div class="card">
+      <div class="resumo-linha"><span class="muted">Dia</span><b>${d ? esc(d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" })) + " às " + esc(fute.hora) : "Não definido"}</b></div>
+      ${fute.local ? `<div class="resumo-linha"><span class="muted">Local</span><b style="text-align:right">${esc(fute.local)}${fute.endereco ? `<br><span class="muted" style="font-weight:400">${esc(fute.endereco)}</span>` : ""}${fute.telefone ? `<br><span class="muted" style="font-weight:400">${esc(fute.telefone)}</span>` : ""}</b></div>` : ""}
+      <div class="resumo-linha"><span class="muted">Jogadores</span><b>${fute.jogadores.length}</b></div>
+      <div class="resumo-linha"><span class="muted">Quadra</span><b>${reais(fute.valor)} · ${DURACOES.find(x => x[0] === fute.duracao)?.[1] || ""}</b></div>
+      <div class="resumo-linha"><span class="muted">Cada um paga</span><b style="color:var(--campo)">${reais(porPessoa())}</b></div>
+    </div>
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap"><h3 style="font-size:20px">Pagamentos</h3>
+      <span class="muted">${pagos} de ${fute.jogadores.length} pagaram · falta <b style="color:${falta ? "var(--alerta)" : "var(--ok)"}">${reais(falta)}</b></span></div>
+      <div class="lista" style="margin-top:6px">${fute.jogadores.map(j => `<div class="item"><span class="nome">${esc(j.nome)}</span><button class="pago ${j.pagou ? "sim" : "nao"}" data-pagou="${esc(j.id)}">${j.pagou ? "Pagou ✓" : "Não pagou"}</button></div>`).join("")}</div></div>
+    ${fute.times.length ? `<div class="card"><h3 style="font-size:20px">Times</h3>${blocoTimes()}</div>` : ""}
+    ${fute.jogadores.some(j => j.gols) ? `<div class="card"><h3 style="font-size:20px;margin-bottom:4px">Gols de hoje</h3><div class="lista">${[...fute.jogadores].filter(j => j.gols).sort((a, b) => b.gols - a.gols).map((j, i) => `<div class="item"><span class="nome">${i === 0 ? "🏆 " : ""}${esc(j.nome)}</span><b>${j.gols} ${j.gols === 1 ? "gol" : "gols"}</b></div>`).join("")}</div></div>` : ""}
+    <button class="ama" id="copiar" style="width:100%">Copiar resumo para o WhatsApp</button>
+    <button class="sec" id="novo" style="width:100%;margin-top:10px">Salvar no histórico e começar outro</button></div>`;
+  }
+];
+
+function telaHistorico() {
+  const total = historico.length;
+  const presencas = historico.reduce((s, f) => s + f.jogadores.length, 0);
+  const arrecadado = historico.reduce((s, f) => s + f.porPessoa * f.pagos, 0);
+  const contagem = {};
+  for (const f of historico) for (const n of f.jogadores) { const k = n.trim().toLowerCase(); contagem[k] ??= { nome: n.trim(), vezes: 0 }; contagem[k].vezes++; }
+  const art = {};
+  for (const f of historico) for (const [n, g] of Object.entries(f.gols || {})) { const k = n.trim().toLowerCase(); art[k] ??= { nome: n.trim(), vezes: 0 }; art[k].vezes += g; }
+  const rankArt = Object.values(art).sort((a, b) => b.vezes - a.vezes).slice(0, 10);
+  const maxArt = rankArt[0]?.vezes || 1;
+  const vit = {};
+  for (const f of historico) for (const t of f.times || []) for (const n of t.jogadores) { const k = n.trim().toLowerCase(); vit[k] ??= { nome: n.trim(), vezes: 0 }; vit[k].vezes += t.vitorias; }
+  const rankVit = Object.values(vit).filter(r => r.vezes).sort((a, b) => b.vezes - a.vezes).slice(0, 10);
+  const maxVit = rankVit[0]?.vezes || 1;
+  const ranking = Object.values(contagem).sort((a, b) => b.vezes - a.vezes).slice(0, 10);
+  const max = ranking[0]?.vezes || 1;
+  if (!total) return `<div class="tela"><h2>Histórico</h2><p class="muted">Ainda não tem nenhum fute salvo. Quando terminar um, vá no Resumo e toque em "Salvar no histórico e começar outro".</p><button class="sec" id="fecharHist" style="width:100%">Voltar ao fute atual</button></div>`;
+  return `<div class="tela"><h2>Histórico</h2><p class="muted">Tudo o que a galera já jogou por aqui.</p>
+    <div class="duas" style="margin-bottom:14px">
+      <div class="resultado"><div>Futes organizados</div><b>${total}</b></div>
+      <div class="resultado" style="background:var(--campo2)"><div>Média por fute</div><b>${(presencas / total).toFixed(0)}</b><div style="opacity:.9">jogadores</div></div>
+    </div>
+    <div class="card"><div class="resumo-linha"><span class="muted">Presenças somadas</span><b>${presencas}</b></div>
+      <div class="resumo-linha"><span class="muted">Total já arrecadado</span><b>${reais(arrecadado)}</b></div></div>
+    <div class="card"><h3 style="font-size:20px;margin-bottom:8px">Quem mais jogou</h3>
+      ${ranking.map((r, i) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${i === 0 ? "🏆 " : ""}<b>${esc(r.nome)}</b></span><span>${r.vezes} ${r.vezes === 1 ? "fute" : "futes"}</span></div>
+        <div style="height:8px;background:var(--linha);border-radius:9px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(r.vezes / max * 100)}%;background:${i === 0 ? "var(--acento)" : "var(--campo)"}"></i></div></div>`).join("")}</div>
+    ${rankArt.length ? `<div class="card"><h3 style="font-size:20px;margin-bottom:4px">Artilharia</h3>
+      ${rankArt.map((r, i) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${i === 0 ? "🏆 " : ""}<b>${esc(r.nome)}</b></span><span>${r.vezes} ${r.vezes === 1 ? "gol" : "gols"}</span></div>
+        <div style="height:8px;background:var(--linha);border-radius:9px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(r.vezes / maxArt * 100)}%;background:${i === 0 ? "var(--acento)" : "var(--campo)"}"></i></div></div>`).join("")}</div>` : ""}
+    ${rankVit.length ? `<div class="card"><h3 style="font-size:20px;margin-bottom:4px">Quem mais ganhou</h3><p class="muted" style="margin:0 0 6px">Cada vitória do time conta para todos que estavam nele.</p>
+      ${rankVit.map((r, i) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${i === 0 ? "🏆 " : ""}<b>${esc(r.nome)}</b></span><span>${r.vezes} ${r.vezes === 1 ? "vitória" : "vitórias"}</span></div>
+        <div style="height:8px;background:var(--linha);border-radius:9px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(r.vezes / maxVit * 100)}%;background:${i === 0 ? "var(--acento)" : "var(--campo)"}"></i></div></div>`).join("")}</div>` : ""}
+    <div class="card"><h3 style="font-size:20px;margin-bottom:4px">Todos os futes</h3><div class="lista">
+      ${historico.map((f, n) => ({ f, n })).reverse().map(({ f, n }) => `<div class="item"><span><span class="nome">Fute nº ${n + 1} · ${f.data ? esc(new Date(f.data + "T12:00").toLocaleDateString("pt-BR")) : "Sem data"}</span> <span class="muted">${f.local ? esc(f.local) + " · " : ""}${f.jogadores.length} jogadores · ${reais(f.porPessoa)} cada</span>${(f.times || []).some(t => t.vitorias) ? `<br><span class="muted">${f.times.map(t => esc(t.nome.replace("Time ", "")) + " " + t.vitorias).join(" · ")} vitórias</span>` : ""}${Object.keys(f.gols || {}).length ? `<br><span class="muted">⚽ ${Object.entries(f.gols).sort((a, b) => b[1] - a[1]).map(([n, g]) => esc(n) + " " + g).join(", ")}</span>` : ""}</span>
+        <button class="x" data-apagarhist="${esc(f.id)}">Apagar</button></div>`).join("")}</div></div>
+    <button class="sec" id="fecharHist" style="width:100%">Voltar ao fute atual</button></div>`;
+}
+
+function lugarEditado() { return lugares.find(l => l.id === editandoLugar) || { nome: "", endereco: "", telefone: "" }; }
+function cartaoLugar(l) {
+  const sel = fute.local === l.nome;
+  const tel = soNumeros(l.telefone);
+  return `<div class="lugar${sel ? " escolhido" : ""}">
+    <button class="lugar-btn" data-lugar="${esc(l.id)}"><span class="nome">${esc(l.nome)}${sel ? " ✓" : ""}${l.confirmar ? ' <span class="tag" style="font-size:11px;padding:1px 6px;border-radius:99px;background:var(--acento);color:#10221a">confirmar</span>' : ""}</span><span class="muted">${esc(l.endereco || "Endereço não informado")}</span></button>
+    <div class="lugar-acoes">${tel.length === 11 ? `<a href="https://wa.me/55${tel}" target="_blank" rel="noopener">💬 ${esc(l.telefone)}</a>` : tel ? `<a href="tel:+55${tel}">📞 ${esc(l.telefone)}</a>` : ""}${tel ? `<button class="x" style="min-height:32px;padding:0 10px" data-copiartel="${esc(l.telefone)}">Copiar nº</button>` : ""}
+      <a href="${linkMapa(l)}" target="_blank" rel="noopener">📍 Mapa</a><button class="x" style="min-height:32px;padding:0 10px;margin-left:auto" data-editarlugar="${esc(l.id)}">Editar</button></div></div>`;
+}
+
+function contaTexto() {
+  const n = fute.jogadores.length;
+  if (!n) return "Adicione os jogadores no passo 2.";
+  const exato = Number(fute.valor || 0) / n;
+  const hora = Number(fute.valor || 0) / fute.duracao;
+  return `${reais(fute.valor)} ÷ ${n} pessoas = ${reais(exato)}${fute.arredondar && porPessoa() !== exato ? " (arredondado)" : ""}<br>${reais(hora)} por hora de quadra`;
+}
+
+function blocoTimes() {
+  if (!fute.times.length) return "";
+  const v = fute.vitorias || [];
+  return `<div class="times">${fute.times.map((t, i) => `<div class="time" style="background:${CORES[i]}"><h3>${NOMES_TIME[i]}</h3>
+    <ul>${t.map(id => `<li>${esc(nomeDe(id))}${nivelDe(id) ? ` <small>(${nivelDe(id)})</small>` : ""}</li>`).join("")}</ul>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:10px;background:rgba(0,0,0,.18);border-radius:12px;padding:6px 8px">
+      <button class="x" style="color:#fff;border-color:rgba(255,255,255,.4);min-height:40px" data-menos="${i}" aria-label="Tirar uma vitória do ${NOMES_TIME[i]}">−</button>
+      <span style="text-align:center;line-height:1.1"><b style="font-family:Outfit;font-size:26px">${v[i] || 0}</b><br><small>vitórias</small></span>
+      <button class="ama" style="min-height:40px;padding:0 12px" data-ganhou="${i}">Ganhou</button></div></div>`).join("")}</div>`;
+}
+
+function textoWhatsApp() {
+  const d = fute.data ? new Date(fute.data + "T12:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" }) : "a definir";
+  let t = `⚽ FUTE — ${d} às ${fute.hora}${fute.local ? "\n📍 " + fute.local + (fute.endereco ? " — " + fute.endereco + "\n🗺️ " + linkMapa({ nome: fute.local, endereco: fute.endereco }) : "") : ""}\n💰 ${reais(porPessoa())} por pessoa\n\n`;
+  // ❌ = ainda não pagou, ✅ = já pagou
+  const marca = id => fute.jogadores.find(j => j.id === id)?.pagou ? "✅" : "❌";
+  if (fute.times.length) t += fute.times.map((tm, i) => `${NOMES_TIME[i]} (${fute.vitorias?.[i] || 0} vitórias):\n` + tm.map(id => marca(id) + " " + nomeDe(id)).join("\n")).join("\n\n") + "\n\n";
+  else t += fute.jogadores.map(j => marca(j.id) + " " + j.nome).join("\n") + "\n\n";
+  const artilheiros = fute.jogadores.filter(j => j.gols).sort((a, b) => b.gols - a.gols);
+  if (artilheiros.length) t += "⚽ Gols: " + artilheiros.map(j => `${j.nome} ${j.gols}`).join(", ") + "\n\n";
+  const pagos = fute.jogadores.filter(j => j.pagou).length;
+  t += pagos === fute.jogadores.length ? "Todo mundo pagou ✅" : `✅ pagou · ❌ falta pagar (${pagos} de ${fute.jogadores.length} pagaram)`;
+  return t;
+}
+
+// ---------- desenhar ----------
+function desenhar(manterFoco) {
+  const p = fute.passo;
+  document.querySelectorAll("#passos button").forEach((b, i) => {
+    b.setAttribute("aria-current", i === p ? "step" : "false");
+    b.classList.toggle("feito", i < p);
+  });
+  $("btnHist").textContent = verHistorico ? "Fute atual" : "Histórico";
+  document.querySelector(".rodape").style.display = verHistorico ? "none" : "";
+  if (verHistorico) { $("tela").innerHTML = telaHistorico(); return; }
+  $("tela").innerHTML = telas[p]();
+  $("voltar").style.visibility = p === 0 ? "hidden" : "visible";
+  $("proximo").style.display = p === 5 ? "none" : "";
+  $("proximo").textContent = p === 3 ? "Ir para o jogo" : p === 4 ? "Ver resumo" : "Próximo";
+  $("proximo").disabled = (p === 0 && !fute.data) || (p === 1 && fute.jogadores.length < 2);
+  if (manterFoco) $(manterFoco)?.focus();
+}
+function irPara(p) { verHistorico = false; irPara2(p); }
+function irPara2(p) { fute.passo = Math.max(0, Math.min(5, p)); salvar(); desenhar(); scrollTo(0, 0); }
+
+// ---------- eventos ----------
+$("passos").addEventListener("click", e => { const b = e.target.closest("[data-ir]"); if (b) irPara(Number(b.dataset.ir)); });
+$("btnHist").addEventListener("click", () => { verHistorico = !verHistorico; desenhar(); scrollTo(0, 0); });
+$("voltar").addEventListener("click", () => irPara(fute.passo - 1));
+$("proximo").addEventListener("click", () => irPara(fute.passo + 1));
+
+$("tela").addEventListener("input", e => {
+  const el = e.target;
+  if (["data", "hora"].includes(el.id)) { fute[el.id] = el.value; salvar(); $("proximo").disabled = !fute.data; }
+  if (el.id === "valor") { fute.valor = Number(el.value); salvar(); $("porPessoa").textContent = reais(porPessoa()); $("contaTexto").innerHTML = contaTexto(); }
+  if (el.id === "arredondar") { fute.arredondar = el.checked; salvar(); $("porPessoa").textContent = reais(porPessoa()); $("contaTexto").innerHTML = contaTexto(); }
+});
+
+$("tela").addEventListener("submit", e => {
+  e.preventDefault();
+  const nome = $("novoNome").value.trim();
+  if (!nome) return;
+  fute.jogadores.push({ id: novoId(), nome, nivel: "", pagou: false });
+  fute.times = [];
+  salvar(); desenhar("novoNome");
+});
+
+$("tela").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const ds = b.dataset;
+  if (ds.tirar) { fute.jogadores = fute.jogadores.filter(j => j.id !== ds.tirar); fute.times = []; salvar(); return desenhar(); }
+  if (ds.duracao) { fute.duracao = Number(ds.duracao); salvar(); return desenhar(); }
+  if (ds.portime) { fute.porTime = Number(ds.portime); fute.times = []; salvar(); return desenhar(); }
+  if (ds.qtd) { fute.qtdTimes = Number(ds.qtd); fute.times = []; salvar(); return desenhar(); }
+  if (ds.nivel) { const j = fute.jogadores.find(x => x.id === ds.id); j.nivel = j.nivel === ds.nivel ? "" : ds.nivel; salvar(); return desenhar(); }
+  if (ds.pagou) { const j = fute.jogadores.find(x => x.id === ds.pagou); j.pagou = !j.pagou; salvar(); return desenhar(); }
+  if (ds.lugar) {
+    const l = lugares.find(x => x.id === ds.lugar);
+    if (fute.local === l.nome) { fute.local = ""; fute.endereco = ""; fute.telefone = ""; }
+    else { fute.local = l.nome; fute.endereco = l.endereco; fute.telefone = l.telefone; }
+    salvar(); return desenhar();
+  }
+  if (ds.copiartel) {
+    try { await navigator.clipboard.writeText(ds.copiartel); b.textContent = "Copiado!"; }
+    catch (err) { b.textContent = "Não deu"; }
+    setTimeout(() => b.textContent = "Copiar nº", 2000);
+    return;
+  }
+  if (ds.editarlugar) { editandoLugar = ds.editarlugar; desenhar(); $("formLugar").scrollIntoView({ block: "center" }); return; }
+  if (b.id === "cancelarLugar") { editandoLugar = null; return desenhar(); }
+  if (b.id === "apagarLugar") {
+    if (b.textContent !== "Confirmar?") { b.textContent = "Confirmar?"; return; }
+    lugares = lugares.filter(l => l.id !== editandoLugar); editandoLugar = null; salvarLugares(); return desenhar();
+  }
+  if (b.id === "salvarLugar") {
+    const nome = $("lNome").value.trim(); if (!nome) { $("lNome").focus(); return; }
+    const dados = { nome, endereco: $("lEnd").value.trim(), telefone: $("lTel").value.trim() };
+    if (editandoLugar) lugares = lugares.map(l => l.id === editandoLugar ? { ...l, ...dados, confirmar: false } : l);
+    else lugares = [...lugares.slice(0, PRINCIPAIS), { id: novoId(), ...dados }, ...lugares.slice(PRINCIPAIS)];
+    Object.assign(fute, { local: dados.nome, endereco: dados.endereco, telefone: dados.telefone });
+    editandoLugar = null; salvarLugares(); salvar(); return desenhar();
+  }
+  if (ds.irpara) return irPara(Number(ds.irpara));
+  if (ds.gol || ds.tirargol) {
+    const j = fute.jogadores.find(x => x.id === (ds.gol || ds.tirargol));
+    j.gols = Math.max(0, (j.gols || 0) + (ds.gol ? 1 : -1));
+    salvar(); return desenhar();
+  }
+  if (ds.ganhou || ds.menos) {
+    fute.vitorias = fute.times.map((_, i) => fute.vitorias?.[i] || 0);
+    const i = Number(ds.ganhou ?? ds.menos);
+    fute.vitorias[i] = Math.max(0, fute.vitorias[i] + (ds.ganhou ? 1 : -1));
+    salvar(); return desenhar();
+  }
+  if (b.id === "fecharHist") { verHistorico = false; return desenhar(); }
+  if (ds.apagarhist) {
+    if (b.textContent !== "Confirmar?") { b.textContent = "Confirmar?"; return; }
+    historico = historico.filter(f => f.id !== ds.apagarhist); salvarHistorico(); return desenhar();
+  }
+  if (b.id === "sortear") { sortear(); salvar(); return desenhar(); }
+  if (b.id === "copiar") {
+    try { await navigator.clipboard.writeText(textoWhatsApp()); b.textContent = "Copiado! Cole no grupo"; }
+    catch (err) { b.textContent = "Não deu para copiar neste aparelho"; }
+    setTimeout(() => b.textContent = "Copiar resumo para o WhatsApp", 2500);
+    return;
+  }
+  if (b.id === "novo") {
+    if (b.textContent !== "Toque de novo para confirmar") { b.textContent = "Toque de novo para confirmar"; return; }
+    if (fute.jogadores.length) {
+      historico.push({ id: novoId(), data: fute.data, local: fute.local, jogadores: fute.jogadores.map(j => j.nome), porPessoa: porPessoa(), valor: fute.valor, pagos: fute.jogadores.filter(j => j.pagou).length,
+        gols: Object.fromEntries(fute.jogadores.filter(j => j.gols).map(j => [j.nome, j.gols])),
+        times: fute.times.map((t, i) => ({ nome: NOMES_TIME[i], jogadores: t.map(nomeDe), vitorias: fute.vitorias?.[i] || 0 })) });
+      salvarHistorico();
+    }
+    fute = VAZIO(); salvar(); verHistorico = true; desenhar(); scrollTo(0, 0); return;
+  }
+});
+
+desenhar();
+
+// sincroniza com o banco compartilhado, quando disponível
+window.claude?.use?.("db").then(db => {
+  if (!db) return;
+  banco = db;
+  db.doc("futes/lugares").onSnapshot(snap => {
+    if (!snap.exists) return;
+    const itens = snap.data().itens;
+    if (Array.isArray(itens) && itens.length) { lugares = corrigirAFC(JSON.parse(JSON.stringify(itens))); try { localStorage.setItem(CHAVE_LUG, JSON.stringify(lugares)); } catch (e) {} if (fute.passo === 0 && !verHistorico && !editandoLugar) desenhar(); }
+  }, () => {});
+  db.doc("futes/historico").onSnapshot(snap => {
+    if (!snap.exists) return;
+    historico = JSON.parse(JSON.stringify(snap.data().itens || []));
+    try { localStorage.setItem(CHAVE_HIST, JSON.stringify(historico)); } catch (e) {}
+    if (verHistorico) desenhar();
+  }, () => {});
+  db.doc("futes/atual").onSnapshot(snap => {
+    if (!snap.exists) return;
+    const remoto = snap.data();
+    const passo = fute.passo;
+    fute = { ...VAZIO(), ...JSON.parse(JSON.stringify(remoto)), passo };
+    try { localStorage.setItem(CHAVE, JSON.stringify(fute)); } catch (e) {}
+    if (!document.activeElement || !$("tela").contains(document.activeElement) || document.activeElement.tagName === "BUTTON") desenhar();
+  }, () => {});
+}).catch(() => {});
+}
+</script>
+<script>
+// cria o ícone PNG da tela inicial do iPhone a partir do SVG
+{
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas"); c.width = c.height = 180;
+    c.getContext("2d").drawImage(img, 0, 0, 180, 180);
+    const l = document.createElement("link"); l.rel = "apple-touch-icon"; l.href = c.toDataURL("image/png");
+    document.head.appendChild(l);
+  };
+  img.src = "icone.svg";
+}
+// deixa o app abrir mesmo sem internet (depois da primeira visita)
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+</script>
+</body>
+</html>
