@@ -1,0 +1,17 @@
+{
+  "name": "Futebol da galera",
+  "short_name": "Futebol",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#1f7a3f",
+  "theme_color": "#1f7a3f",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "icone.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
